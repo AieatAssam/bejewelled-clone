@@ -39,6 +39,7 @@ A magical match-3 puzzle game built with TypeScript and Three.js. Help your chos
 - **Drag** a gem in any direction to swap
 - **Hint Button (?)** - Shows a valid move (costs 2-10 gems, increases with use)
 - **Fairy Dust (✨)** - Shuffles the board (costs 20% of your gems)
+- **Sound Button (🔊)** - Turns sound on or off, and remembers your choice
 - **Purse** - Click to pause and view your collection
 - **ESC** - Pause/Resume
 

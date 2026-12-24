@@ -17,6 +17,8 @@ export class PauseScene implements Scene {
     this.renderer = renderer;
     this.dragonEvent = dragonEvent;
     this.purseUI = new PurseUI(dragonEvent);
+
+    eventBus.on('saveResult', (saved: boolean) => this.showSaveResult(saved));
   }
 
   enter(): void {
@@ -53,7 +55,6 @@ export class PauseScene implements Scene {
 
     const saveButton = this.uiManager.createButton('Save', () => {
       eventBus.emit('saveGame');
-      this.showSaveConfirmation();
     });
     saveButton.style.cssText += 'width: auto; padding: 12px 25px; font-size: 1.1rem;';
     buttonContainer.appendChild(saveButton);
@@ -70,22 +71,25 @@ export class PauseScene implements Scene {
     this.uiManager.fadeIn(this.container);
   }
 
-  private showSaveConfirmation(): void {
+  private showSaveResult(saved: boolean): void {
+    const color = saved ? '#00ff00' : '#ff6666';
     const confirmation = document.createElement('div');
-    confirmation.textContent = 'Game Saved!';
+    confirmation.textContent = saved ? 'Game Saved!' : 'Could not save the game';
     confirmation.style.cssText = `
       position: fixed;
       top: 50%;
       left: 50%;
       transform: translate(-50%, -50%);
+      width: max-content;
+      max-width: 90vw;
       z-index: 10000;
-      color: #00ff00;
+      color: ${color};
       font-family: 'Georgia', serif;
       font-size: 2rem;
       font-weight: bold;
       background: rgba(0, 0, 0, 0.85);
       padding: 20px 40px;
-      border: 2px solid #00ff00;
+      border: 2px solid ${color};
       border-radius: 12px;
       text-align: center;
       opacity: 1;

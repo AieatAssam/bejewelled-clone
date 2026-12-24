@@ -1,12 +1,29 @@
+import Cookies from 'js-cookie';
 import { eventBus } from './EventBus';
+
+const MUTED_COOKIE_NAME = 'princess_puzzle_muted';
+const COOKIE_EXPIRY_DAYS = 365;
 
 export interface AudioConfig {
   volume: number;
   muted: boolean;
 }
 
+// Shared by all sounds. Phones only let a context start during a tap or key press,
+// and most sounds play from timers, so one context is started early and reused.
+let audioContext: AudioContext | null = null;
+
+function startAudioContext(): AudioContext {
+  if (!audioContext) {
+    audioContext = new AudioContext();
+  }
+  if (audioContext.state === 'suspended') {
+    void audioContext.resume();
+  }
+  return audioContext;
+}
+
 class SoundEffect {
-  private audioContext: AudioContext | null = null;
   private gainNode: GainNode | null = null;
   private frequency: number;
   private duration: number;
@@ -20,21 +37,18 @@ class SoundEffect {
 
   play(volume: number = 0.3): void {
     try {
-      if (!this.audioContext) {
-        this.audioContext = new AudioContext();
-      }
-
-      const oscillator = this.audioContext.createOscillator();
-      this.gainNode = this.audioContext.createGain();
+      const context = startAudioContext();
+      const oscillator = context.createOscillator();
+      this.gainNode = context.createGain();
 
       oscillator.connect(this.gainNode);
-      this.gainNode.connect(this.audioContext.destination);
+      this.gainNode.connect(context.destination);
 
       oscillator.type = this.type;
       oscillator.frequency.value = this.frequency;
 
       // Envelope
-      const now = this.audioContext.currentTime;
+      const now = context.currentTime;
       this.gainNode.gain.setValueAtTime(volume, now);
       this.gainNode.gain.exponentialRampToValueAtTime(0.01, now + this.duration);
 
@@ -56,6 +70,7 @@ export class AudioManager {
   private initialized: boolean = false;
 
   constructor() {
+    this.config.muted = this.loadMuted();
     this.initializeSounds();
     this.setupEventListeners();
   }
@@ -113,6 +128,11 @@ export class AudioManager {
     // Initialize audio context on first user interaction
     const initAudio = () => {
       this.initialized = true;
+      try {
+        startAudioContext();
+      } catch (e) {
+        // Audio not available
+      }
       document.removeEventListener('click', initAudio);
       document.removeEventListener('keydown', initAudio);
     };
@@ -138,16 +158,33 @@ export class AudioManager {
   }
 
   mute(): void {
-    this.config.muted = true;
+    this.setMuted(true);
   }
 
   unmute(): void {
-    this.config.muted = false;
+    this.setMuted(false);
   }
 
   toggleMute(): boolean {
-    this.config.muted = !this.config.muted;
+    this.setMuted(!this.config.muted);
     return this.config.muted;
+  }
+
+  private setMuted(muted: boolean): void {
+    this.config.muted = muted;
+    try {
+      Cookies.set(MUTED_COOKIE_NAME, String(muted), { expires: COOKIE_EXPIRY_DAYS });
+    } catch (e) {
+      // Cookies not available, so the setting lasts until the page closes
+    }
+  }
+
+  private loadMuted(): boolean {
+    try {
+      return Cookies.get(MUTED_COOKIE_NAME) === 'true';
+    } catch (e) {
+      return false;
+    }
   }
 
   isMuted(): boolean {

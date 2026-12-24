@@ -183,9 +183,9 @@ export class ScoreDisplay {
   }
 
   setScore(score: number): void {
-    // Score is now derived from dragonEvent collection
-    // This method kept for compatibility but displayedScore handles animation
+    // Shows a score at once. update() only writes the text when the total changes
     this.displayedScore = score;
+    this.scoreValueElement.textContent = score.toLocaleString();
   }
 
   addScore(_points: number): void {

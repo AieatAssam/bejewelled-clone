@@ -5,12 +5,19 @@ import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
 
 // Mock EventBus
 const emittedEvents: Array<{ event: string; args: unknown[] }> = [];
+const saveListeners: Array<(saved: boolean) => void> = [];
+let saveResult: boolean | null = true; // What the game answers to saveGame, null for no answer
 vi.mock('../../src/utils/EventBus', () => ({
   eventBus: {
-    on: vi.fn(),
+    on: vi.fn((event: string, cb: (saved: boolean) => void) => {
+      if (event === 'saveResult') saveListeners.push(cb);
+    }),
     off: vi.fn(),
     emit: vi.fn((event: string, ...args: unknown[]) => {
       emittedEvents.push({ event, args });
+      if (event === 'saveGame' && saveResult !== null) {
+        saveListeners.forEach(cb => cb(saveResult!));
+      }
     }),
     clear: vi.fn(),
   },
@@ -39,6 +46,8 @@ describe('PauseScene', () => {
   beforeEach(() => {
     document.body.innerHTML = '<div id="ui-overlay"></div>';
     emittedEvents.length = 0;
+    saveListeners.length = 0;
+    saveResult = true;
     vi.clearAllMocks();
 
     uiManager = new UIManager();
@@ -100,6 +109,18 @@ describe('PauseScene', () => {
       const saveButton = Array.from(buttons).find(b => b.textContent === 'Save')!;
       saveButton.click();
       expect(emittedEvents.some(e => e.event === 'saveGame')).toBe(true);
+    });
+
+    it.each([
+      [false, true],
+      [null, false],
+    ])('should not claim the game was saved when the result is %s', (result, showsError) => {
+      saveResult = result;
+      pauseScene.enter();
+      const buttons = document.getElementById('ui-overlay')!.querySelectorAll('button');
+      Array.from(buttons).find(b => b.textContent === 'Save')!.click();
+      expect(document.body.textContent).not.toContain('Game Saved!');
+      expect(document.body.textContent!.includes('Could not save the game')).toBe(showsError);
     });
 
     it('should show save confirmation as fixed overlay on document.body', () => {

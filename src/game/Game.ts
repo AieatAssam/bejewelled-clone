@@ -37,7 +37,7 @@ export class Game {
     const dragonEvent = new DragonEvent();
 
     // Initialize all scenes
-    this.menuScene = new MenuScene(this.uiManager, this.renderer);
+    this.menuScene = new MenuScene(this.uiManager, this.renderer, this.saveManager);
     this.selectScene = new SelectScene(this.uiManager, this.renderer);
     this.introScene = new IntroScene(this.uiManager, this.renderer);
     this.gameScene = new GameScene(this.uiManager, this.renderer);
@@ -68,7 +68,7 @@ export class Game {
     });
 
     eventBus.on('saveGame', () => {
-      this.saveGame();
+      eventBus.emit('saveResult', this.saveGame());
     });
 
     eventBus.on('loadGame', () => {
@@ -86,10 +86,8 @@ export class Game {
     });
   }
 
-  private saveGame(): void {
-    const princess = this.selectScene.getSelectedPrincess();
-    if (!princess) return;
-
+  private saveGame(): boolean {
+    const princess = this.gameScene.getPrincess();
     const board = this.gameScene.getBoard();
     const score = this.gameScene.getScore();
     const dragonEvent = this.gameScene.getDragonEvent();
@@ -100,12 +98,15 @@ export class Game {
       score,
       board.toArray(),
       dragonEvent.getCollection(),
-      controller.getConsecutiveSmallChains()
+      controller.getConsecutiveSmallChains(),
+      board.getPowerupRows()
     );
 
-    if (this.saveManager.save(saveData)) {
+    const saved = this.saveManager.save(saveData);
+    if (saved) {
       console.log('Game saved successfully');
     }
+    return saved;
   }
 
   private loadGame(): void {
@@ -127,7 +128,8 @@ export class Game {
       saveData.boardState,
       collection,
       saveData.score,
-      saveData.dragonCounter
+      saveData.dragonCounter,
+      saveData.powerups
     );
 
     // Switch to play state

@@ -1,4 +1,4 @@
-import { Gem, GemType, Position, createGem, getRandomGemType } from './Gem';
+import { Gem, GemType, Position, POWERUP_CODES, PowerupType, createGem, getRandomGemType } from './Gem';
 
 export const BOARD_SIZE = 8;
 
@@ -142,6 +142,13 @@ export class Board {
   toArray(): (GemType | null)[][] {
     return this.grid.map(row =>
       row.map(gem => (gem ? gem.type : null))
+    );
+  }
+
+  // One string per row, one letter per gem (see POWERUP_CODES)
+  getPowerupRows(): string[] {
+    return this.grid.map(row =>
+      row.map(gem => POWERUP_CODES[gem?.powerup ?? PowerupType.None]).join('')
     );
   }
 

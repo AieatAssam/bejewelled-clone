@@ -29,6 +29,7 @@ describe('AudioManager', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    document.cookie = 'princess_puzzle_muted=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/';
 
     // Mock AudioContext
     const mockOscillator = {
@@ -103,6 +104,24 @@ describe('AudioManager', () => {
       const result = audioManager.toggleMute();
       expect(result).toBe(false);
       expect(audioManager.isMuted()).toBe(false);
+    });
+  });
+
+  describe('saved mute setting', () => {
+    it('should be kept for the next visit', () => {
+      audioManager.toggleMute();
+      expect(new AudioManager().isMuted()).toBe(true);
+      audioManager.toggleMute();
+      expect(new AudioManager().isMuted()).toBe(false);
+    });
+
+    it('should still mute when cookies are blocked', () => {
+      const blocked = vi.spyOn(document, 'cookie', 'set').mockImplementation(() => {
+        throw new Error('blocked');
+      });
+      audioManager.mute();
+      blocked.mockRestore();
+      expect(audioManager.isMuted()).toBe(true);
     });
   });
 

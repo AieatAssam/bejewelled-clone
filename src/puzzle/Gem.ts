@@ -39,6 +39,18 @@ export enum PowerupType {
   Rainbow = 'rainbow', // 5-match: Clears all gems of chosen color
 }
 
+// One letter per powerup keeps the save small enough to fit in a cookie
+export const POWERUP_CODES: Record<PowerupType, string> = {
+  [PowerupType.None]: '.',
+  [PowerupType.Star]: 'S',
+  [PowerupType.Rainbow]: 'R',
+};
+
+export function powerupFromCode(code: string | undefined): PowerupType {
+  const powerup = Object.values(PowerupType).find(type => POWERUP_CODES[type] === code);
+  return powerup ?? PowerupType.None;
+}
+
 export interface Gem {
   id: string;
   type: GemType;
