@@ -46,12 +46,12 @@ describe('AudioManager', () => {
         exponentialRampToValueAtTime: vi.fn(),
       },
     };
-    (globalThis as any).AudioContext = vi.fn(() => ({
+    (globalThis as any).AudioContext = vi.fn(function () { return {
       createOscillator: vi.fn(() => mockOscillator),
       createGain: vi.fn(() => mockGainNode),
       destination: {},
       currentTime: 0,
-    }));
+    }; });
 
     audioManager = new AudioManager();
   });

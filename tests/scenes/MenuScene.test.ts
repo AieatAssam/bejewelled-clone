@@ -29,9 +29,9 @@ vi.mock('three', () => {
   };
 
   return {
-    OctahedronGeometry: vi.fn(() => mockGeometry),
-    MeshStandardMaterial: vi.fn(() => mockMaterial),
-    Mesh: vi.fn(() => ({ ...mockMesh })),
+    OctahedronGeometry: vi.fn(function () { return mockGeometry; }),
+    MeshStandardMaterial: vi.fn(function () { return mockMaterial; }),
+    Mesh: vi.fn(function () { return { ...mockMesh }; }),
   };
 });
 
