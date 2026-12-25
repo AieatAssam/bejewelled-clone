@@ -41,8 +41,9 @@ const mockGameScene = {
   ...createMockScene(),
   resetGame: vi.fn(),
   getDragonEvent: vi.fn(() => ({ getCollection: vi.fn(() => new Map()), getCollectionTotal: vi.fn(() => 0), getTotalStolenByDragon: vi.fn(() => 0) })),
-  getBoard: vi.fn(() => ({ toArray: vi.fn(() => []) })),
+  getBoard: vi.fn(() => ({ toArray: vi.fn(() => []), getPowerupRows: vi.fn(() => []) })),
   getScore: vi.fn(() => 0),
+  getPrincess: vi.fn(() => ({ id: 'marina' })),
   getController: vi.fn(() => ({ getConsecutiveSmallChains: vi.fn(() => 0) })),
   restoreState: vi.fn(),
 };
@@ -168,12 +169,13 @@ describe('Game', () => {
   });
 
   describe('saveGame event', () => {
-    it('should not throw when no princess is selected', () => {
+    // The mocked cookie store never keeps anything
+    it('should report a failed save, with no princess picked on the select screen', () => {
       mockSelectScene.getSelectedPrincess.mockReturnValue(null);
-      const saveCbs = registeredListeners.get('saveGame') || [];
-      for (const cb of saveCbs) {
-        expect(() => cb()).not.toThrow();
-      }
+      const results: unknown[] = [];
+      eventBus.on('saveResult', (saved: unknown) => results.push(saved));
+      eventBus.emit('saveGame');
+      expect(results).toEqual([false]);
     });
   });
 

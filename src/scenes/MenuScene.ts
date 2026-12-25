@@ -1,19 +1,22 @@
 import { Scene } from '../game/GameState';
 import { UIManager } from '../ui/UIManager';
 import { eventBus } from '../utils/EventBus';
+import { SaveManager } from '../game/SaveManager';
 import { Renderer3D } from '../renderer/Renderer3D';
 import * as THREE from 'three';
 
 export class MenuScene implements Scene {
   private uiManager: UIManager;
   private renderer: Renderer3D;
+  private saveManager: SaveManager;
   private container: HTMLElement | null = null;
   private decorativeGems: THREE.Mesh[] = [];
   private time: number = 0;
 
-  constructor(uiManager: UIManager, renderer: Renderer3D) {
+  constructor(uiManager: UIManager, renderer: Renderer3D, saveManager: SaveManager) {
     this.uiManager = uiManager;
     this.renderer = renderer;
+    this.saveManager = saveManager;
   }
 
   enter(): void {
@@ -42,11 +45,12 @@ export class MenuScene implements Scene {
     });
     this.container.appendChild(playButton);
 
-    const continueButton = this.uiManager.createButton('Continue', () => {
-      eventBus.emit('loadGame');
-      eventBus.emit('changeState', 'play');
-    });
-    this.container.appendChild(continueButton);
+    if (this.saveManager.hasSave()) {
+      const continueButton = this.uiManager.createButton('Continue', () => {
+        eventBus.emit('loadGame');
+      });
+      this.container.appendChild(continueButton);
+    }
 
     this.uiManager.showElement(this.container);
     this.uiManager.fadeIn(this.container);

@@ -10,9 +10,10 @@ import { DragonModel } from '../renderer/DragonModel';
 import { ScoreDisplay } from '../ui/ScoreDisplay';
 import { DragonEvent } from '../puzzle/DragonEvent';
 import { eventBus } from '../utils/EventBus';
+import { audioManager } from '../utils/AudioManager';
 import { getDefaultPrincess } from '../characters/princessData';
 import { Princess } from '../characters/Princess';
-import { GEM_COLORS, GemType, createGem, PowerupType } from '../puzzle/Gem';
+import { GEM_COLORS, GemType, createGem, PowerupType, powerupFromCode } from '../puzzle/Gem';
 
 export class GameScene implements Scene {
   private uiManager: UIManager;
@@ -30,6 +31,7 @@ export class GameScene implements Scene {
   private mouse: THREE.Vector2;
   private selectedGem: { row: number; col: number; id: string } | null = null;
   private isProcessing: boolean = false;
+  private gameId: number = 0; // Changes with each game, so that a quit game's animations can stop
   private dragonWarning: HTMLElement | null = null;
 
   // Drag state
@@ -61,6 +63,7 @@ export class GameScene implements Scene {
   private dragonMeterFill: HTMLElement | null = null;
   private hintButton: HTMLElement | null = null;
   private shuffleButton: HTMLElement | null = null;
+  private muteButton: HTMLElement | null = null;
   private gameDecorations: HTMLElement | null = null;
 
   constructor(uiManager: UIManager, renderer: Renderer3D) {
@@ -92,20 +95,6 @@ export class GameScene implements Scene {
   private setupEventListeners(): void {
     eventBus.on('dragonEvent', () => {
       this.triggerDragonAttack();
-    });
-
-    eventBus.on('gemsRemoved', (matches: { gems: { position: { row: number; col: number }; type: string }[] }[], cascadeCount: number) => {
-      for (const match of matches) {
-        for (const gem of match.gems) {
-          const pos = this.gemMeshManager.getFactory().boardToWorld(gem.position.row, gem.position.col);
-          const colors = GEM_COLORS[gem.type as keyof typeof GEM_COLORS];
-          this.particleSystem.emitCollect(pos, new THREE.Color(colors.glow));
-        }
-      }
-
-      if (cascadeCount > 1) {
-        this.particleSystem.emitCombo(new THREE.Vector3(0, 0, 1), cascadeCount);
-      }
     });
   }
 
@@ -363,6 +352,7 @@ export class GameScene implements Scene {
 
     if (result.success) {
       this.isProcessing = true;
+      const gameId = this.gameId;
 
       // Animate swap
       const gem1 = this.board.getGem(pos1.row, pos1.col);
@@ -372,7 +362,9 @@ export class GameScene implements Scene {
       if (gem2) this.gemMeshManager.updateGemPosition(gem2.id, pos2.row, pos2.col);
 
       await this.waitForAnimation();
+      if (gameId !== this.gameId) return;
       await this.processCascade();
+      if (gameId !== this.gameId) return;
 
       this.updateDragonMeter();
       this.ensureValidMovesWithFeedback();
@@ -410,6 +402,7 @@ export class GameScene implements Scene {
   }
 
   private async processCascadeStep(cascadeLevel: number): Promise<void> {
+    const gameId = this.gameId;
     const matchFinder = this.controller.getMatchFinder();
     const matches = matchFinder.findAllMatches(this.board);
 
@@ -536,6 +529,9 @@ export class GameScene implements Scene {
     // Step 1: Highlight matched gems (player can see what's matching)
     this.gemMeshManager.highlightMatched(gemIdsToRemove);
     await this.delay(hasPowerupEffect ? 600 : 400); // Longer pause for powerup effects
+    if (gameId !== this.gameId) return;
+
+    eventBus.emit('gemsRemoved', matches, cascadeLevel);
 
     // Step 2: Emit particles, create flying gems, and animate removal
     for (const gemId of gemIdsToRemove) {
@@ -552,6 +548,7 @@ export class GameScene implements Scene {
     }
 
     await this.gemMeshManager.animateRemoval(gemIdsToRemove);
+    if (gameId !== this.gameId) return;
 
     // Pulse purse with collected gem colors
     this.scoreDisplay.pulseWithColors(matchedGemTypes);
@@ -608,6 +605,7 @@ export class GameScene implements Scene {
 
     await this.waitForAnimation();
     await this.delay(150); // Small pause before checking for new matches
+    if (gameId !== this.gameId) return;
 
     // Step 6: Check for new cascades
     await this.processCascadeStep(cascadeLevel + 1);
@@ -921,9 +919,11 @@ export class GameScene implements Scene {
   }
 
   private triggerDragonAttack(): void {
+    const gameId = this.gameId;
     this.showDragonWarning();
     this.dragon.flyAcrossScreen(() => {
       this.hideDragonWarning();
+      if (gameId !== this.gameId) return;
       // Actually steal gems AFTER animation completes (so player sees count go down)
       // Marina's Ocean Shield ability: flat reduction in gems stolen
       const dragonResist = this.princess.ability.type === 'dragon_resist' ? this.princess.ability.value : 0;
@@ -1138,6 +1138,7 @@ export class GameScene implements Scene {
     this.createStreakDisplay();
     this.createHintButton();
     this.createShuffleButton();
+    this.createMuteButton();
     this.createDecorations();
   }
 
@@ -1440,6 +1441,30 @@ export class GameScene implements Scene {
     this.uiManager.getOverlay().appendChild(this.shuffleButton);
   }
 
+  private createMuteButton(): void {
+    this.muteButton = document.createElement('button');
+    this.muteButton.id = 'mute-button';
+    this.muteButton.className = 'game-tooltip game-action-btn';
+    this.updateMuteButton();
+
+    this.muteButton.addEventListener('click', () => {
+      audioManager.toggleMute();
+      this.updateMuteButton();
+    });
+
+    this.uiManager.getOverlay().appendChild(this.muteButton);
+  }
+
+  private updateMuteButton(): void {
+    if (this.muteButton) {
+      const muted = audioManager.isMuted();
+      const label = muted ? 'Turn sound on' : 'Turn sound off';
+      this.muteButton.textContent = muted ? '🔇' : '🔊';
+      this.muteButton.setAttribute('data-tooltip', label);
+      this.muteButton.setAttribute('aria-label', label);
+    }
+  }
+
   private useFairyDust(): void {
     if (this.isProcessing) return;
 
@@ -1576,6 +1601,10 @@ export class GameScene implements Scene {
       this.shuffleButton.remove();
       this.shuffleButton = null;
     }
+    if (this.muteButton) {
+      this.muteButton.remove();
+      this.muteButton = null;
+    }
     if (this.gameDecorations) {
       this.gameDecorations.remove();
       this.gameDecorations = null;
@@ -1602,6 +1631,19 @@ export class GameScene implements Scene {
     this.gemMeshManager.clear();
     this.board.clear();
     this.scoreDisplay.reset();
+    this.resetProgress();
+  }
+
+  // Clear everything that belongs to one game but is not on the board
+  private resetProgress(): void {
+    this.gameId++;
+    this.isProcessing = false;
+    this.moveStreak = 0;
+    this.bestStreak = 0;
+    this.totalMoves = 0;
+    this.hintUseCount = 0;
+    this.pendingPowerup = null;
+    this.dragonEvent.resetCollection();
   }
 
   update(deltaTime: number): void {
@@ -1627,6 +1669,10 @@ export class GameScene implements Scene {
     return this.dragonEvent;
   }
 
+  getPrincess(): Princess {
+    return this.princess;
+  }
+
   getScore(): number {
     return this.scoreDisplay.getScore();
   }
@@ -1635,18 +1681,20 @@ export class GameScene implements Scene {
     boardState: (string | null)[][],
     collection: Map<GemType, number>,
     score: number,
-    dragonCounter: number
+    dragonCounter: number,
+    powerups: string[] = []
   ): void {
     // Reset and restore board
     this.board.clear();
     this.gemMeshManager.clear();
+    this.resetProgress();
 
     // Restore gems from saved state
     for (let row = 0; row < boardState.length; row++) {
       for (let col = 0; col < boardState[row].length; col++) {
         const gemType = boardState[row][col];
         if (gemType) {
-          const gem = createGem(gemType as GemType, { row, col });
+          const gem = createGem(gemType as GemType, { row, col }, powerupFromCode(powerups[row]?.[col]));
           this.board.setGem(row, col, gem);
           this.gemMeshManager.addGem(gem);
         }

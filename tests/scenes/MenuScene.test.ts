@@ -56,6 +56,7 @@ describe('MenuScene', () => {
   let menuScene: MenuScene;
   let uiManager: UIManager;
   let mockRenderer: any;
+  let hasSave: boolean;
 
   beforeEach(() => {
     document.body.innerHTML = '<div id="ui-overlay"></div>';
@@ -64,7 +65,8 @@ describe('MenuScene', () => {
 
     uiManager = new UIManager();
     mockRenderer = createMockRenderer();
-    menuScene = new MenuScene(uiManager, mockRenderer);
+    hasSave = true;
+    menuScene = new MenuScene(uiManager, mockRenderer, { hasSave: () => hasSave } as any);
   });
 
   afterEach(() => {
@@ -117,13 +119,21 @@ describe('MenuScene', () => {
   });
 
   describe('Continue button', () => {
-    it('should emit loadGame and changeState play when clicked', () => {
+    it('should not be shown when there is no save', () => {
+      hasSave = false;
+      menuScene.enter();
+      const buttons = document.getElementById('ui-overlay')!.querySelectorAll('button');
+      expect(Array.from(buttons).map(b => b.textContent)).toEqual(['Play']);
+    });
+
+    // Game switches to play itself, and only when the save loads
+    it('should only emit loadGame when clicked', () => {
       menuScene.enter();
       const overlay = document.getElementById('ui-overlay')!;
       const continueButton = Array.from(overlay.querySelectorAll('button')).find(b => b.textContent === 'Continue')!;
       continueButton.click();
       expect(emittedEvents.some(e => e.event === 'loadGame')).toBe(true);
-      expect(emittedEvents.some(e => e.event === 'changeState' && e.args[0] === 'play')).toBe(true);
+      expect(emittedEvents.some(e => e.event === 'changeState')).toBe(false);
     });
   });
 

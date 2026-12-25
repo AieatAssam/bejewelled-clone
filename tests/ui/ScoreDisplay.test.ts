@@ -61,7 +61,7 @@ describe('ScoreDisplay', () => {
   describe('setScore', () => {
     it('should set the displayed score', () => {
       scoreDisplay.setScore(500);
-      // displayedScore is set internally
+      expect(scoreDisplay.getElement().querySelector('.score-value')!.textContent).toBe('500');
     });
   });
 

@@ -89,6 +89,7 @@
     #ui-overlay .princess-card,
     #ui-overlay #hint-button,
     #ui-overlay #shuffle-button,
+    #ui-overlay #mute-button,
     #ui-overlay #purse-score,
     #ui-overlay #pause-menu {
       pointer-events: auto;
@@ -861,6 +862,21 @@
 
     #shuffle-button:active { transform: scale(0.95); }
 
+    #mute-button {
+      position: absolute;
+      bottom: 20px;
+      right: 140px;
+      background: linear-gradient(145deg, #4b5fc0, #2a3580);
+      border: 2px solid rgba(170, 185, 255, 0.5);
+      box-shadow:
+        0 4px 15px rgba(75, 95, 192, 0.35),
+        0 2px 4px rgba(0,0,0,0.3),
+        inset 0 -2px 4px rgba(0,0,0,0.15);
+    }
+
+    #mute-button:hover { transform: scale(1.15); }
+    #mute-button:active { transform: scale(0.95); }
+
     #fairy-dust-message {
       position: absolute;
       top: 40%;
@@ -1232,6 +1248,13 @@
         height: 44px;
         font-size: 1.2rem;
       }
+      #mute-button {
+        bottom: 12px;
+        right: 116px;
+        width: 44px;
+        height: 44px;
+        font-size: 1.2rem;
+      }
       #streak-display {
         top: 130px;
         left: 8px;
@@ -1336,6 +1359,13 @@
       #shuffle-button {
         bottom: 8px;
         right: 56px;
+        width: 40px;
+        height: 40px;
+        font-size: 1rem;
+      }
+      #mute-button {
+        bottom: 8px;
+        right: 104px;
         width: 40px;
         height: 40px;
         font-size: 1rem;
