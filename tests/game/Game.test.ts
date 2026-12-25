@@ -60,34 +60,34 @@ const mockPauseScene = {
 
 // Mock all scene modules
 vi.mock('../../src/scenes/MenuScene', () => ({
-  MenuScene: vi.fn(() => createMockScene()),
+  MenuScene: vi.fn(function () { return createMockScene(); }),
 }));
 
 vi.mock('../../src/scenes/SelectScene', () => ({
-  SelectScene: vi.fn(() => mockSelectScene),
+  SelectScene: vi.fn(function () { return mockSelectScene; }),
 }));
 
 vi.mock('../../src/scenes/IntroScene', () => ({
-  IntroScene: vi.fn(() => createMockScene()),
+  IntroScene: vi.fn(function () { return createMockScene(); }),
 }));
 
 vi.mock('../../src/scenes/GameScene', () => ({
-  GameScene: vi.fn(() => mockGameScene),
+  GameScene: vi.fn(function () { return mockGameScene; }),
 }));
 
 vi.mock('../../src/scenes/PauseScene', () => ({
-  PauseScene: vi.fn(() => mockPauseScene),
+  PauseScene: vi.fn(function () { return mockPauseScene; }),
 }));
 
 // Mock Renderer3D
 vi.mock('../../src/renderer/Renderer3D', () => ({
-  Renderer3D: vi.fn(() => ({
+  Renderer3D: vi.fn(function () { return {
     render: vi.fn(),
     getScene: vi.fn(() => ({ add: vi.fn(), remove: vi.fn() })),
     getCamera: vi.fn(),
     dispose: vi.fn(),
     add: vi.fn(),
-  })),
+  }; }),
 }));
 
 import { Game } from '../../src/game/Game';
