@@ -111,7 +111,8 @@ export interface GemMeshData {
 }
 
 export class GemMeshFactory {
-  constructor() {
+  // envMapIntensity only affects a map set on the material, not scene.environment
+  constructor(private envMap: THREE.Texture | null) {
     createSharedGeometries();
   }
 
@@ -136,6 +137,7 @@ export class GemMeshFactory {
         color: 0xdaa520,
         metalness: 1.0,
         roughness: 0.25,
+        envMap: this.envMap,
         envMapIntensity: 3.5,
         clearcoat: 0.8,
         clearcoatRoughness: 0.05,
@@ -148,6 +150,7 @@ export class GemMeshFactory {
         color: 0xfff5ee,
         metalness: 0.0,
         roughness: 0.2,
+        envMap: this.envMap,
         envMapIntensity: 2.0,
         clearcoat: 1.0,
         clearcoatRoughness: 0.1,
@@ -360,7 +363,7 @@ export class GemMeshManager {
 
   constructor(scene: THREE.Scene) {
     this.scene = scene;
-    this.factory = new GemMeshFactory();
+    this.factory = new GemMeshFactory(scene.environment);
   }
 
   addGem(gem: Gem): THREE.Group {

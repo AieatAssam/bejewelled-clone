@@ -12,15 +12,15 @@
   },
   "devDependencies": {
     "@types/js-cookie": "^3.0.6",
-    "@types/three": "^0.160.0",
+    "@types/three": "^0.188.0",
     "@vitest/coverage-v8": "^5.1.2",
     "jsdom": "^31.3.0",
-    "typescript": "^5.3.3",
+    "typescript": "^7.1.2",
     "vite": "^8.4.6",
     "vitest": "^5.1.2"
   },
   "dependencies": {
     "js-cookie": "^3.0.8",
-    "three": "^0.160.0"
+    "three": "^0.188.0"
   }
 }
